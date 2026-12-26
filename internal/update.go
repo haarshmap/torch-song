@@ -2,78 +2,54 @@ package internal
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/ioksc/gompv"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	keybinds := m.data["Keybinds"].(map[string]any)
 	switch msg := msg.(type) {
-	case gompv.Event:
-		if name, value, ok := msg.PropertyString(); ok && name == "media-title" {
-			m.title = value
-		}
-		if name, value, ok := msg.PropertyFloat(); ok && name == "time-pos" {
-			m.timePos = FormatTime(value)
-			m.timePosFlag = value
-		}
-		if name, value, ok := msg.PropertyFloat(); ok && name == "duration" {
-			m.duration = FormatTime(value)
-			m.durationFlag = value
-		}
-		if name, value, ok := msg.PropertyFloat(); ok && name == "playlist-pos" {
-			index := value
-			m.playlistPos = int(index)
-		}
-		if name, value, ok := msg.PropertyBool(); ok && name == "pause" {
-			if value {
-				m.paused = "󰏤"
-			}
-			if !value {
-				m.paused = ""
-			}
-		}
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case keybinds["play"]:
-			m.mpv.TogglePause()
+			m.pausedFlag = !m.pausedFlag
+			if m.pausedFlag {
+				m.mpd.Pause(false)
+			} else {
+				m.mpd.Pause(true)
+			}
 			return m, nil
 		case keybinds["next"]:
-			m.mpv.Next()
+			m.mpd.Next()
 			return m, nil
 		case keybinds["prev"]:
-			m.mpv.Prev()
-			return m, nil
-		case keybinds["mute"]:
-			m.mpv.ToggleMute()
+			m.mpd.Previous()
 			return m, nil
 		case keybinds["shuffle"]:
-			m.mpv.Shuffle()
+			m.mpd.Shuffle(-1, -1)
 			return m, nil
 		case keybinds["vol-up"]:
-			total, _ := m.mpv.GetVolume()
+			total := 0
 			total += 5
 			if total > 100 {
 				total = 100
 			}
-			m.mpv.SetVolume(total)
+			m.mpd.SetVolume(total)
 			return m, nil
 		case keybinds["vol-down"]:
-			total, _ := m.mpv.GetVolume()
+			total := 0
 			total -= 5
 			if total < 0 {
 				total = 0
 			}
-			m.mpv.SetVolume(total)
+			m.mpd.SetVolume(total)
 			return m, nil
 		case keybinds["repeat"]:
 			m.repeat = !m.repeat
 			if m.repeat {
-				m.repeatFlag = "repeat"
-				m.mpv.Send("set_property", "loop-file", "inf")
+				m.mpd.Repeat(true)
 			} else {
-				m.repeatFlag = ""
-				m.mpv.Send("set_property", "loop-file", "no")
+				m.mpd.Repeat(false)
 			}
+			return m, nil
 		case "ctrl+c", "q":
 			return m, tea.Quit
 		}

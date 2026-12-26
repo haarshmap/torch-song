@@ -17,8 +17,14 @@ var (
 )
 
 func (m model) View() tea.View {
-	vol, _ := m.mpv.GetVolume()
-	volStr := strconv.FormatFloat(vol, 'f', 0, 64)
+	var vol int
+	status, _ := m.mpd.Status()
+	if rawVol, ok := status["volume"]; ok {
+		vol, err := strconv.Atoi(rawVol)
+		if err == nil && vol >= 0 {
+			vol = 100
+		}
+	}
 	spacer := strings.Repeat("\t", 9)
 	percent := (m.timePosFlag / m.durationFlag)
 
@@ -27,7 +33,7 @@ func (m model) View() tea.View {
 		m.spinner.View()+"torch-song",
 		"current song: "+m.title,
 		"",
-		m.timePos+"/"+m.duration+spacer+"Volume: "+volStr,
+		m.timePos+"/"+m.duration+spacer+"Volume: "+strconv.Itoa(vol),
 		m.paused+"  "+m.progress.ViewAs(percent)+" "+m.repeatFlag,
 		"",
 	)
