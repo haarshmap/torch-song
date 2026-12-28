@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 
+	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/lipgloss/v2"
@@ -31,6 +32,7 @@ func InitSpinnerAndProgress() (spinner.Model, progress.Model) {
 		progress.WithColors(lipgloss.Color("#cc6666"), lipgloss.Color("#cc6666")),
 		progress.WithWidth(61),
 	)
+
 	return s, p
 }
 
@@ -43,4 +45,26 @@ func DirExists(path string) (bool, error) {
 		return false, nil
 	}
 	return false, nil
+}
+
+func (i item) Title() string       { return i.title }
+func (i item) Description() string { return i.desc }
+func (i item) FilterValue() string { return i.title }
+
+func newStyles(darkBG bool) styles {
+	var s styles
+	s.title = lipgloss.NewStyle().MarginLeft(2)
+	s.item = lipgloss.NewStyle().PaddingLeft(4)
+	s.selectedItem = lipgloss.NewStyle().PaddingLeft(2).Foreground(lipgloss.Color("170"))
+	s.pagination = list.DefaultStyles(darkBG).PaginationStyle.PaddingLeft(4)
+	s.help = list.DefaultStyles(darkBG).HelpStyle.PaddingLeft(4).PaddingBottom(1)
+	s.quitText = lipgloss.NewStyle().Margin(1, 0, 2, 4)
+	return s
+}
+
+func (m *model) updateStyles(isDark bool) {
+	m.styles = newStyles(isDark)
+	m.list.Styles.Title = m.styles.title
+	m.list.Styles.PaginationStyle = m.styles.pagination
+	m.list.Styles.HelpStyle = m.styles.help
 }

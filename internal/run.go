@@ -4,28 +4,27 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
 
+	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"github.com/BurntSushi/toml"
-	"github.com/fhs/gompd/mpd"
+	"github.com/fhs/gompd/v2/mpd"
 )
 
 func (m model) Init() tea.Cmd {
-	return m.spinner.Tick
+	return tea.Batch(
+		m.spinner.Tick,
+	)
 }
 
 func Run() {
-	// Connect to MPD server
 	client, err := mpd.Dial("tcp", "localhost:6600")
 	if err != nil {
 		log.Fatalln(err)
 	}
 	defer client.Close()
 
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		log.Fatalf("failed to access user home dir: %v", err)
-	}
 	configDir := os.Getenv("TORCHSONG_CONFIG_DIR")
 	if configDir == "" {
 		configDir, err = os.UserConfigDir()
@@ -47,13 +46,35 @@ func Run() {
 	if err != nil {
 		log.Fatalf("failed to parse config: %v", err)
 	}
-	Dir := config["Directory"].(map[string]any)
-	music := Dir["path"].(string)
-	filePath := filepath.Join(homeDir, music)
-	err = client.Add(filePath)
-
+	if err := client.Add("/"); err != nil {
+		log.Printf("failed to add music to queue: %v", err)
+	}
+	_ = client.Repeat(true)
 	spin, prog := InitSpinnerAndProgress()
-	p := tea.NewProgram(model{mpd: client, spinner: spin, progress: prog, data: config})
+	d := list.NewDefaultDelegate()
+	d.SetSpacing(1)
+
+	tracks, err := client.PlaylistInfo(-1, -1)
+	if err != nil {
+		log.Printf("failed to get playlist info: %v", err)
+	}
+
+	items := make([]list.Item, 0, len(tracks))
+	for _, track := range tracks {
+		filename := filepath.Base(track["file"])
+		id, err := strconv.Atoi(track["Id"])
+		if err != nil {
+			continue
+		}
+		items = append(items, item{
+			title: filename,
+			id:    id,
+		})
+	}
+
+	songList := list.New(items, d, 80, 25)
+
+	p := tea.NewProgram(model{mpd: client, spinner: spin, progress: prog, data: config, paused: "󰏤", list: songList})
 	if _, err := p.Run(); err != nil {
 		os.Exit(1)
 	}

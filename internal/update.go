@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"log"
+	"os/exec"
 	"strconv"
 
 	tea "charm.land/bubbletea/v2"
@@ -10,24 +12,51 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	keybinds := m.data["Keybinds"].(map[string]any)
 	status, _ := m.mpd.Status()
 	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		h, v := docStyle.GetFrameSize()
+		m.list.SetSize(msg.Width-h, msg.Height-v)
+		var cmd tea.Cmd
+		m.list, cmd = m.list.Update(msg)
+		return m, cmd
 	case tea.KeyPressMsg:
 		switch msg.String() {
+		case "a":
+			check := m.list.SelectedItem().(item)
+			if err := m.mpd.PlayID(check.id); err != nil {
+				log.Printf("PlayID error: %v", err)
+				return m, nil
+			}
+
+			if err := m.mpd.Play(-1); err != nil {
+				log.Printf("Play error: %v", err)
+				return m, nil
+			}
+
+			m.mpd.Play(check.id)
+			return m, nil
 		case keybinds["play"]:
 			m.pausedFlag = !m.pausedFlag
-			if m.pausedFlag {
+			if !m.pausedFlag {
 				m.mpd.Pause(true)
+				m.paused = "󰏤"
 			} else {
-				m.mpd.Play(-1)
+				m.mpd.Pause(false)
+				m.paused = ""
 			}
 			return m, nil
 		case keybinds["next"]:
-			m.mpd.Next()
+			m.list.CursorUp()
+			m.paused = ""
 			return m, nil
 		case keybinds["prev"]:
-			m.mpd.Previous()
+			m.list.CursorDown()
 			return m, nil
 		case keybinds["shuffle"]:
-			m.mpd.Shuffle(-1, -1)
+			status, err := m.mpd.Status()
+			if err == nil {
+				isRandom := status["random"] == "1"
+				m.mpd.Random(!isRandom)
+			}
 			return m, nil
 		case keybinds["vol-up"]:
 			var rawVol int
@@ -58,17 +87,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.mpd.SetVolume(rawVol)
 			return m, nil
 		case keybinds["repeat"]:
-			m.repeat = !m.repeat
-			if m.repeat {
-				m.mpd.Repeat(true)
-				m.repeatFlag = "repeat"
-			} else {
-				m.mpd.Repeat(false)
-				m.repeatFlag = ""
+			status, err := m.mpd.Status()
+			if err == nil {
+				isRepeat := status["repeat"] == "1"
+				_ = m.mpd.Repeat(!isRepeat)
+				if !isRepeat {
+					_ = exec.Command("mpc", "single", "on").Run()
+
+				} else {
+					_ = exec.Command("mpc", "single", "off").Run()
+				}
 			}
 			return m, nil
 		case "ctrl+c", "q":
-			m.mpd.Pause(true)
+			m.mpd.Clear()
 			return m, tea.Quit
 		}
 	default:
