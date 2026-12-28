@@ -8,6 +8,7 @@ import (
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/BurntSushi/toml"
 	"github.com/fhs/gompd/v2/mpd"
 )
@@ -53,6 +54,11 @@ func Run() {
 	spin, prog := InitSpinnerAndProgress()
 	d := list.NewDefaultDelegate()
 	d.SetSpacing(1)
+	d.ShowDescription = false
+	d.Styles.SelectedTitle = d.Styles.SelectedTitle.
+		BorderBackground(lipgloss.Color("#a54242")).
+		Foreground(lipgloss.Color("#cc6666"))
+	d.Styles.NormalTitle = d.Styles.NormalTitle.Foreground(lipgloss.Color("#de935f"))
 
 	tracks, err := client.PlaylistInfo(-1, -1)
 	if err != nil {

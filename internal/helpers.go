@@ -30,7 +30,7 @@ func InitSpinnerAndProgress() (spinner.Model, progress.Model) {
 	p := progress.New(
 		progress.WithoutPercentage(),
 		progress.WithColors(lipgloss.Color("#cc6666"), lipgloss.Color("#cc6666")),
-		progress.WithWidth(61),
+		progress.WithWidth(140),
 	)
 
 	return s, p

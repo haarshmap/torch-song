@@ -12,7 +12,7 @@ type model struct {
 	mpd          *mpd.Client
 	title        string
 	timePos      string
-	timePosFlag  string
+	timePosFlag  float64
 	pausedFlag   bool
 	paused       string
 	repeat       bool
@@ -28,6 +28,7 @@ type model struct {
 	choice       string
 	styles       styles
 	quitting     bool
+	selected     bool
 }
 
 type item struct {

@@ -13,8 +13,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	status, _ := m.mpd.Status()
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		h, v := docStyle.GetFrameSize()
-		m.list.SetSize(msg.Width-h, msg.Height-v)
+		h, _ := docStyle.GetFrameSize()
+
+		listHeight := m.list.Paginator.PerPage + 18
+
+		maxHeight := msg.Height - 4
+		if listHeight > maxHeight {
+			listHeight = maxHeight
+		}
+
+		m.list.SetSize(msg.Width-h, listHeight)
+
 		var cmd tea.Cmd
 		m.list, cmd = m.list.Update(msg)
 		return m, cmd
@@ -51,13 +60,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case keybinds["prev"]:
 			m.list.CursorDown()
 			return m, nil
-		case keybinds["shuffle"]:
-			status, err := m.mpd.Status()
-			if err == nil {
-				isRandom := status["random"] == "1"
-				m.mpd.Random(!isRandom)
-			}
-			return m, nil
 		case keybinds["vol-up"]:
 			var rawVol int
 			if Vol, ok := status["volume"]; ok {
@@ -93,9 +95,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				_ = m.mpd.Repeat(!isRepeat)
 				if !isRepeat {
 					_ = exec.Command("mpc", "single", "on").Run()
-
+					m.repeatFlag = "repeat"
 				} else {
 					_ = exec.Command("mpc", "single", "off").Run()
+					m.repeatFlag = ""
 				}
 			}
 			return m, nil
