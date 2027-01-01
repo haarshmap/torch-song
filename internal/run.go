@@ -87,7 +87,6 @@ func Run() {
 			id:    id,
 		})
 	}
-
 	songList := list.New(items, d, 80, 25)
 
 	p := tea.NewProgram(model{mpd: client, spinner: spin, progress: prog, data: config, paused: "󰏤", list: songList, bar: bar})

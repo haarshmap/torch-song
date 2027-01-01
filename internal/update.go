@@ -16,7 +16,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		_, _ = docStyle.GetFrameSize()
 
-		listHeight := m.list.Paginator.PerPage + 16
+		listHeight := m.list.Paginator.PerPage + 17
 
 		maxHeight := msg.Height - 4
 		if listHeight > maxHeight {

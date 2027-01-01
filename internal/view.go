@@ -1,12 +1,15 @@
 package internal
 
 import (
+	"image"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/mosaic"
 )
 
 var docStyle = lipgloss.NewStyle().
@@ -29,6 +32,12 @@ var containerRight = lipgloss.NewStyle().
 	Bold(true).
 	Border(lipgloss.NormalBorder()).
 	BorderForeground(lipgloss.Color("#cc6666")).
+	Padding(1, 1)
+var containerArt = lipgloss.NewStyle().
+	Bold(true).
+	Border(lipgloss.NormalBorder()).
+	BorderForeground(lipgloss.Color("#cc6666")).
+	Height(18).
 	Padding(1, 1)
 
 func (m model) View() tea.View {
@@ -61,6 +70,21 @@ func (m model) View() tea.View {
 	m.timePos = FormatTime(elapsed)
 	m.duration = FormatTime(duration)
 
+	relPath := song["file"]
+	var artContent string
+	if song["file"] != "" {
+		path := strings.TrimSuffix(relPath, filepath.Ext(relPath))
+		home, _ := os.UserHomeDir()
+		artPath := filepath.Join(home, "Music", path+".png")
+		file, _ := os.Open(artPath)
+		defer file.Close()
+		img, _, _ := image.Decode(file)
+		artRenderer := mosaic.New().
+			Width(66).
+			Height(26)
+		artContent = artRenderer.Render(img)
+
+	}
 	// placements and stuff
 	contentList := m.list.View()
 	bars := m.bar.View()
@@ -68,6 +92,7 @@ func (m model) View() tea.View {
 	rightContent := lipgloss.JoinVertical(
 		lipgloss.Left,
 		containerRight.Render(bars),
+		containerArt.Render(artContent),
 	)
 
 	content := lipgloss.JoinHorizontal(
