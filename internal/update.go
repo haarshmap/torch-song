@@ -5,7 +5,6 @@ import (
 	"os/exec"
 	"strconv"
 
-	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 )
 
@@ -34,7 +33,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyPressMsg:
 		switch msg.String() {
-		case "a":
+		case keybinds["select"]:
 			check := m.list.SelectedItem().(item)
 			m.pausedFlag = true
 			m.paused = ""
@@ -48,9 +47,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			m.mpd.Play(check.id)
-			return m, nil
-		case "s":
-			m.list.SetFilterState(list.Filtering)
 			return m, nil
 		case keybinds["play"]:
 			m.pausedFlag = !m.pausedFlag
