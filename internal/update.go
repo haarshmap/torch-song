@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"strconv"
 
+	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 )
 
@@ -13,24 +14,30 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	status, _ := m.mpd.Status()
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		h, _ := docStyle.GetFrameSize()
+		_, _ = docStyle.GetFrameSize()
 
-		listHeight := m.list.Paginator.PerPage + 18
+		listHeight := m.list.Paginator.PerPage + 16
 
 		maxHeight := msg.Height - 4
 		if listHeight > maxHeight {
 			listHeight = maxHeight
 		}
 
-		m.list.SetSize(msg.Width-h, listHeight)
+		m.list.SetSize(msg.Width, listHeight)
 
 		var cmd tea.Cmd
 		m.list, cmd = m.list.Update(msg)
 		return m, cmd
+	case tickMsg:
+		m.updateChartData()
+		return m, tickCmd()
+
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "a":
 			check := m.list.SelectedItem().(item)
+			m.pausedFlag = true
+			m.paused = ""
 			if err := m.mpd.PlayID(check.id); err != nil {
 				log.Printf("PlayID error: %v", err)
 				return m, nil
@@ -40,8 +47,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				log.Printf("Play error: %v", err)
 				return m, nil
 			}
-
 			m.mpd.Play(check.id)
+			return m, nil
+		case "s":
+			m.list.SetFilterState(list.Filtering)
 			return m, nil
 		case keybinds["play"]:
 			m.pausedFlag = !m.pausedFlag
@@ -110,7 +119,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
-
 	}
 	return m, nil
 }

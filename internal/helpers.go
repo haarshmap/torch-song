@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"io/fs"
 	"math"
+	"math/rand/v2"
 	"os"
 
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/lipgloss/v2"
+	"github.com/NimbleMarkets/ntcharts/barchart"
 )
 
 func FormatTime(seconds float64) string {
@@ -22,7 +24,7 @@ func FormatTime(seconds float64) string {
 	return fmt.Sprintf("%02d:%02d:%02d", hours, minutes, secs)
 }
 
-func InitSpinnerAndProgress() (spinner.Model, progress.Model) {
+func InitSpinnerAndProgress() (spinner.Model, progress.Model, barchart.Model) {
 	s := spinner.New()
 	s.Spinner = spinner.Dot
 	s.Style = lipgloss.NewStyle().Foreground(lipgloss.Color("#a54242"))
@@ -30,10 +32,42 @@ func InitSpinnerAndProgress() (spinner.Model, progress.Model) {
 	p := progress.New(
 		progress.WithoutPercentage(),
 		progress.WithColors(lipgloss.Color("#cc6666"), lipgloss.Color("#cc6666")),
-		progress.WithWidth(140),
+		progress.WithWidth(152),
 	)
+	b := barchart.New(33, 8, barchart.WithMaxValue(100))
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Push(barchart.BarData{Label: "", Values: []barchart.BarValue{{Value: rand.Float64() * 100}}})
+	b.Draw()
 
-	return s, p
+	return s, p, b
+}
+func (m *model) updateChartData() {
+	var barHeights [11]float64
+	m.bar.Clear()
+
+	for i := range 11 {
+		var target float64
+		if m.pausedFlag {
+			target = rand.Float64() * 65
+		}
+
+		barHeights[i] += (target - barHeights[i]) * 0.15
+
+		m.bar.Push(barchart.BarData{
+			Label:  "",
+			Values: []barchart.BarValue{{Value: barHeights[i]}},
+		})
+	}
+	m.bar.Draw()
 }
 
 func DirExists(path string) (bool, error) {

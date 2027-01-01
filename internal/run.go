@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -13,9 +14,18 @@ import (
 	"github.com/fhs/gompd/v2/mpd"
 )
 
+type tickMsg time.Time
+
+func tickCmd() tea.Cmd {
+	return tea.Tick(110*time.Millisecond, func(t time.Time) tea.Msg {
+		return tickMsg(t)
+	})
+}
+
 func (m model) Init() tea.Cmd {
 	return tea.Batch(
 		m.spinner.Tick,
+		tickCmd(),
 	)
 }
 
@@ -51,7 +61,7 @@ func Run() {
 		log.Printf("failed to add music to queue: %v", err)
 	}
 	_ = client.Repeat(true)
-	spin, prog := InitSpinnerAndProgress()
+	spin, prog, bar := InitSpinnerAndProgress()
 	d := list.NewDefaultDelegate()
 	d.SetSpacing(1)
 	d.ShowDescription = false
@@ -80,7 +90,7 @@ func Run() {
 
 	songList := list.New(items, d, 80, 25)
 
-	p := tea.NewProgram(model{mpd: client, spinner: spin, progress: prog, data: config, paused: "󰏤", list: songList})
+	p := tea.NewProgram(model{mpd: client, spinner: spin, progress: prog, data: config, paused: "󰏤", list: songList, bar: bar})
 	if _, err := p.Run(); err != nil {
 		os.Exit(1)
 	}

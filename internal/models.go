@@ -5,6 +5,7 @@ import (
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/lipgloss/v2"
+	"github.com/NimbleMarkets/ntcharts/barchart"
 	"github.com/fhs/gompd/v2/mpd"
 )
 
@@ -29,6 +30,7 @@ type model struct {
 	styles       styles
 	quitting     bool
 	selected     bool
+	bar          barchart.Model
 }
 
 type item struct {
